@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>4Us</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f0f;color:#fff;font-family:'Inter',sans-serif;padding:20px 16px 90px}
+h1{font-family:'Caveat',cursive;font-size:64px;text-align:center;color:#4ade80;line-height:1}
+.sub{text-align:center;opacity:.6;font-size:13px;margin-bottom:20px}
+.card{background:#1c1c1c;border-radius:20px;padding:16px;margin-bottom:14px;border:1px solid #2a2a2a}
+.card h2{font-size:15px;margin-bottom:10px}
+.big{font-size:36px;font-weight:800}
+.big span{font-size:16px;opacity:.6;font-weight:400}
+input{width:100%;background:#0f0f0f;border:1px solid #333;color:#fff;padding:14px;border-radius:12px;font-size:18px;outline:none;margin-top:8px}
+button{width:100%;background:#4ade80;color:#0f0f0f;border:none;padding:14px;border-radius:12px;font-weight:800;font-size:16px;margin-top:10px;cursor:pointer}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:10px}
+.row .card{flex:1;text-align:center}
+.check{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:15px}
+.check:last-child{border:none}
+.check input{width:22px;height:22px;accent-color:#4ade80;margin:0}
+.check.done{opacity:.45;text-decoration:line-through}
+.hist{font-size:14px;padding:8px 0;border-bottom:1px solid #2a2a2a;display:flex;justify-content:space-between}
+.hist small{opacity:.5}
+</style>
+</head>
+<body>
+
+<h1>4Us</h1>
+<p class="sub">nosotros, todos los días 🤍</p>
+
+<div class="row">
+  <div class="card"><div style="opacity:.6;font-size:12px">RACHA</div><div class="big" id="racha">0 <span>días</span></div></div>
+  <div class="card"><div style="opacity:.6;font-size:12px">ÚLTIMO PESO</div><div class="big" id="ultimo">-- <span>kg</span></div></div>
+</div>
+
+<div class="card">
+  <h2>⚖️ Peso de hoy</h2>
+  <input id="peso" type="number" step="0.1" placeholder="Ej: 68.5" inputmode="decimal">
+  <button onclick="guardarPeso()">Guardar peso</button>
+  <div id="historial" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <h2>✅ Rutina de hoy</h2>
+  <div id="rutina"></div>
+  <button onclick="reiniciarDia()" style="background:#2a2a2a;color:#fff">Reiniciar día</button>
+</div>
+
+<div class="card">
+  <h2>💬 Nota para nosotros</h2>
+  <input id="nota" placeholder="Hoy lo hicimos bien porque...">
+  <button onclick="guardarNota()" style="background:#2a2a2a;color:#fff">Guardar nota</button>
+  <p id="notaGuardada" style="margin-top:10px;opacity:.8;font-size:14px"></p>
+</div>
+
+<script>
+const TAREAS = ["🏋️ Entrenar","💧 Tomar agua","🥗 Comer bien","😴 Dormir temprano","❤️ Tiempo juntos"];
+const hoy = new Date().toISOString().slice(0,10);
+let datos = JSON.parse(localStorage.getItem('4us') || '{"pesos":[],"checks":{},"nota":""}');
+
+function pintar(){
+  document.getElementById('notaGuardada').textContent = datos.nota ? '“'+datos.nota+'”' : '';
+  const pesos = datos.pesos;
+  document.getElementById('ultimo').innerHTML = pesos.length ? pesos[pesos.length-1].peso+' <span>kg</span>' : '-- <span>kg</span>';
+  document.getElementById('historial').innerHTML = pesos.slice(-5).reverse().map(p=>`<div class="hist"><span>${p.fecha}</span><b>${p.peso} kg</b></div>`).join('') || '<small style="opacity:.5">Aún no hay registros</small>';
+  const checksHoy = datos.checks[hoy] || [];
+  document.getElementById('rutina').innerHTML = TAREAS.map((t,i)=>{
+    const on = checksHoy.includes(i);
+    return `<label class="check ${on?'done':''}"><input type="checkbox" ${on?'checked':''} onchange="toggleCheck(${i})"> ${t}</label>`
+  }).join('');
+  let racha = 0;
+  let d = new Date();
+  while(true){
+    const f = d.toISOString().slice(0,10);
+    if((datos.checks[f]||[]).length>0) {racha++; d.setDate(d.getDate()-1)} else break;
+  }
+  document.getElementById('racha').innerHTML = racha+' <span>días</span>';
+}
+function guardar(){
+  localStorage.setItem('4us', JSON.stringify(datos));
+  pintar();
+}
+function guardarPeso(){
+  const v = document.getElementById('peso').value;
+  if(!v) return alert('Pon tu peso po');
+  datos.pesos.push({fecha: hoy, peso: parseFloat(v)});
+  document.getElementById('peso').value='';
+  guardar();
+}
+function toggleCheck(i){
+  if(!datos.checks[hoy]) datos.checks[hoy]=[];
+  const arr = datos.checks[hoy];
+  const idx = arr.indexOf(i);
+  if(idx>=0) arr.splice(idx,1); else arr.push(i);
+  guardar();
+}
+function reiniciarDia(){
+  datos.checks[hoy]=[];
+  guardar();
+}
+function guardarNota(){
+  datos.nota = document.getElementById('nota').value;
+  document.getElementById('nota').value='';
+  guardar();
+}
+pintar();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
+</script>
+</body>
+</html>
